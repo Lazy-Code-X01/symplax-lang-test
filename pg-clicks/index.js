@@ -29,7 +29,7 @@ app.use(express.urlencoded({ extended: false }));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 app.get('/', async (_req, res) => {
-  if (!pool) return res.status(500).send(page('<p class="err">No database linked. Link a Postgres database to this app and redeploy.</p>'));
+  if (!pool) return res.send(page('<p class="err">No database linked. Link a Postgres database to this app and redeploy.</p>'));
   try {
     const [{ rows: [c] }, { rows }, { rows: [v] }] = await Promise.all([
       pool.query('SELECT count(*)::int AS n FROM clicks'),
