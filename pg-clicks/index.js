@@ -23,7 +23,7 @@ async function setup() {
   )`);
 }
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const app = express();
 app.use(express.urlencoded({ extended: false }));
 // One line per request, so each run has something of its own to read in the Logs tab.
@@ -42,13 +42,15 @@ app.get('/', async (_req, res) => {
       pool.query('SELECT id, note, created_at FROM clicks ORDER BY id DESC LIMIT 20'),
       pool.query('SELECT version() AS v, pg_size_pretty(pg_database_size(current_database())) AS size'),
     ]);
-    const list = rows.map((r) => `<li><b>#${r.id}</b> ${esc(r.note)} <span>${new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 19)} UTC</span></li>`).join('');
+    const list = rows.map((r) => `<li><div><b>#${r.id}</b> ${esc(r.note)}</div><span>${new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 19)} UTC</span></li>`).join('');
     res.send(page(`
-      <p class="big">${c.n} rows</p>
-      <form method="post" action="/click"><input name="note" placeholder="A note (optional)" maxlength="200"><button>Write a row</button></form>
-      <form method="post" action="/many"><button class="alt">Write 1,000 rows</button></form>
-      <form method="post" action="/clear" onsubmit="return confirm('Delete every row?')"><button class="alt">Delete all rows</button></form>
-      <ul>${list || '<li>No rows yet.</li>'}</ul>
+      <section class="card"><p class="big">${c.n.toLocaleString('en')}</p><p class="label">rows in the database</p>
+        <div class="row">
+          <form method="post" action="/click"><input name="note" placeholder="A note (optional)" maxlength="200"><button>Write a row</button></form>
+          <form method="post" action="/many"><button class="alt">Write 1,000</button></form>
+          <form method="post" action="/clear" onsubmit="return confirm('Delete every row?')"><button class="alt">Delete all</button></form>
+        </div></section>
+      <section class="card"><p class="label">Latest rows</p><ul>${list || '<li>No rows yet.</li>'}</ul></section>
       <p class="meta">${esc(v.v.split(' on ')[0])} · database size ${esc(v.size)}</p>`));
   } catch (e) {
     res.status(500).send(page(`<p class="err">Database error: ${esc(e.message)}</p>`));
@@ -70,13 +72,21 @@ app.post('/clear', async (_req, res) => {
 app.get('/health', (_req, res) => res.send('ok'));
 
 function page(body) {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pg-clicks</title>
-<style>body{font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;background:#0b0d10;color:#e6e8eb}
-h1{font-size:20px}.big{font-size:40px;font-weight:700;margin:8px 0}form{display:inline-block;margin:4px 6px 4px 0}
-input{padding:8px;border-radius:6px;border:1px solid #333;background:#15181d;color:inherit}
-button{padding:8px 14px;border-radius:6px;border:0;background:#3ecf8e;color:#000;font-weight:600;cursor:pointer}
-button.alt{background:#262b33;color:#e6e8eb}ul{padding-left:18px}li span{color:#8a919c;font-size:12px;margin-left:6px}
-.meta{color:#8a919c;font-size:12px}.err{color:#ff6b6b}</style></head><body><h1>Postgres write test (${VERSION})</h1>${body}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pg-clicks ${VERSION}</title>
+<style>
+:root{--bg:#0a0c0f;--card:#12161b;--line:#222831;--text:#e8eaed;--muted:#8b929c;--accent:#7c9cff}
+*{box-sizing:border-box}body{font:15px/1.5 ui-sans-serif,system-ui,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+main{max-width:680px;margin:48px auto;padding:0 18px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:20px}h1{font-size:18px;margin:0}
+.pill{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(124,156,255,.15);color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
+.big{font-size:44px;font-weight:700;margin:0;font-variant-numeric:tabular-nums}.label{color:var(--muted);font-size:13px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}input{flex:1;min-width:180px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0d1014;color:inherit}
+button{padding:10px 16px;border-radius:9px;border:0;background:var(--accent);color:#0a0c0f;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--text);border:1px solid var(--line)}form{display:contents}
+ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
+li span{color:var(--muted);font-size:12px;white-space:nowrap}.meta{color:var(--muted);font-size:12px}.err{color:#ff7b7b}
+</style></head><body><main><header><h1>Postgres write test</h1><span class="pill">${VERSION}</span></header>${body}</main></body></html>`;
 }
 
 const port = process.env.PORT || 3000;
