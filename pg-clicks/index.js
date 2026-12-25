@@ -23,8 +23,14 @@ async function setup() {
   )`);
 }
 
+const VERSION = 'v1';
 const app = express();
 app.use(express.urlencoded({ extended: false }));
+// One line per request, so each run has something of its own to read in the Logs tab.
+app.use((req, res, next) => {
+  res.on('finish', () => { if (req.path !== '/health') console.log(`[${VERSION}] ${req.method} ${req.path} ${res.statusCode}`); });
+  next();
+});
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -70,7 +76,7 @@ h1{font-size:20px}.big{font-size:40px;font-weight:700;margin:8px 0}form{display:
 input{padding:8px;border-radius:6px;border:1px solid #333;background:#15181d;color:inherit}
 button{padding:8px 14px;border-radius:6px;border:0;background:#3ecf8e;color:#000;font-weight:600;cursor:pointer}
 button.alt{background:#262b33;color:#e6e8eb}ul{padding-left:18px}li span{color:#8a919c;font-size:12px;margin-left:6px}
-.meta{color:#8a919c;font-size:12px}.err{color:#ff6b6b}</style></head><body><h1>Postgres write test v2</h1>${body}</body></html>`;
+.meta{color:#8a919c;font-size:12px}.err{color:#ff6b6b}</style></head><body><h1>Postgres write test (${VERSION})</h1>${body}</body></html>`;
 }
 
 const port = process.env.PORT || 3000;
@@ -84,5 +90,5 @@ const port = process.env.PORT || 3000;
       }
     }
   }
-  app.listen(port, () => console.log(`pg-clicks listening on ${port}`));
+  app.listen(port, () => console.log(`pg-clicks ${VERSION} listening on ${port}`));
 })();
